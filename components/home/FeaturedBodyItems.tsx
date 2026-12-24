@@ -126,7 +126,7 @@ export default function BodyProducts({
     <section
       ref={sectionRef}
       id="body"
-      className="bg-background mb-30 px-6 py-0 sm:px-10 sm:py-0 lg:px-19"
+      className="bg-background px-6 py-20 sm:px-10 sm:py-12 lg:px-19"
     >
       <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
         <div>

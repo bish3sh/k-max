@@ -43,7 +43,7 @@ export default function Divider() {
           alt="Serein background"
           className="h-full w-full object-cover"
         />
-        <div className="absolute top-[0%] left-[0%] h-full w-full bg-color3/35" />
+        <div className="absolute top-[0%] left-[0%] h-full w-full bg-secondary/60" />
       </div>
 
       <div className="relative z-10">

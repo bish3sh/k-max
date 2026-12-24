@@ -125,8 +125,8 @@ export default function FeaturedItems({
   return (
     <section
       ref={sectionRef}
-      id="face"
-      className="bg-background px-6 py-20 sm:px-10 sm:py-15 lg:px-19"
+      id="hair"
+      className="bg-background mb-15 px-6 py-20 sm:px-10 sm:py-12 lg:px-19"
     >
       <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
         <div>

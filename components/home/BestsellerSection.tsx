@@ -85,6 +85,8 @@ export default function BestsellerSection({
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
+    const ctaTextRef = useRef<HTMLSpanElement | null>(null);
+  const ctaLineRef = useRef<HTMLSpanElement | null>(null);
 
   const totalItems = products.length;
   const maxIndex = Math.max(0, totalItems - VISIBLE_COUNT);
@@ -130,6 +132,48 @@ export default function BestsellerSection({
       });
     }
   });
+
+  const handleCtaEnter = contextSafe(() => {
+      if (ctaTextRef.current) {
+        gsap.to(ctaTextRef.current, {
+          scale: 1.06,
+          duration: 0.35,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+      }
+  
+      if (ctaLineRef.current) {
+        gsap.to(ctaLineRef.current, {
+          scaleX: 0.65,
+          duration: 0.35,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+      }
+    });
+
+    const handleCtaLeave = contextSafe(() => {
+    if (ctaTextRef.current) {
+      gsap.to(ctaTextRef.current, {
+        scale: 1,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+
+    if (ctaLineRef.current) {
+      gsap.to(ctaLineRef.current, {
+        scaleX: 1,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+
 
   const handlePrev = () => {
     if (currentIndex > 0) {
@@ -177,12 +221,27 @@ export default function BestsellerSection({
         >
           Shop now
         </Link> */}
-        <a
+        {/* <a
           href="#featured"
           className="w-fit border-b border-[#8C7764] pb-1 text-md uppercase tracking-[0.15em] text-[#51483f]"
         >
           Shop now
-        </a>
+        </a> */}
+        <Link
+          href="/shop"
+          onMouseEnter={handleCtaEnter}
+          onMouseLeave={handleCtaLeave}
+          className="inline-flex w-fit flex-col items-center pb-1 text-base tracking-[0.15em] text-[#51483f] uppercase"
+        >
+          <span ref={ctaTextRef} className="inline-block pb-1">
+            SHOP NOW
+          </span>
+          <span
+            ref={ctaLineRef}
+            aria-hidden="true"
+            className="block h-px w-full origin-center bg-[#8C7764]"
+          />
+        </Link>
       </div>
 
       <div className="relative w-full overflow-hidden border-y border-[#302a25]/10">

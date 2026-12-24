@@ -9,6 +9,7 @@ import BestsellerSection from "@/components/home/BestsellerSection";
 import HeroAbout from "@/components/home/HeroAbout";
 import TestimonialSection from "@/components/home/Testimonial";
 import Divider from "@/components/home/Divider";
+import FeaturedFaceItems from "@/components/home/FeaturedFaceItems";
 
 export default function Home() {
   return (
@@ -20,8 +21,9 @@ export default function Home() {
         <BestsellerSection />
         {/* <ProofStrip /> */}
         {/* <CategorySection /> */}
-        <FeaturedItems />
+        <FeaturedFaceItems />
         <FeaturedBodyItems />
+        <FeaturedItems />
         <Divider />
         <TestimonialSection />
       </main>

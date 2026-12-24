@@ -1,0 +1,176 @@
+"use client";
+
+import { useRef } from "react";
+import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import ProductCard, { ProductCardProps } from "../shared/ProductCard";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+export interface FaceProduct extends ProductCardProps {
+  id: string;
+}
+
+interface FeaturedFaceItemsProps {
+  eyebrow?: string;
+  heading?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  products?: FaceProduct[];
+}
+
+const DEFAULT_PRODUCTS: FaceProduct[] = [
+  {
+    id: "daily-cleanser",
+    name: "The Daily Cleanser",
+    kind: "Soft gel cleanser · 150 ml",
+    price: "$28",
+    imageSrc:
+      "https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?auto=format&fit=crop&w=1000&q=85",
+    tag: "Bestseller",
+    href: "/products/the-daily-cleanser",
+  },
+  {
+    id: "cloud-milk-moisturizer",
+    name: "Cloud Milk Moisturizer",
+    kind: "Barrier-loving cream · 50 ml",
+    price: "$36",
+    imageSrc:
+      "https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=1000&q=85",
+    tag: "Daily essential",
+    href: "/products/cloud-milk-moisturizer",
+  },
+  {
+    id: "quiet-hours-face-oil",
+    name: "Quiet Hours Face Oil",
+    kind: "Nourishing botanical oil · 30 ml",
+    price: "$42",
+    imageSrc:
+      "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=1000&q=85",
+    tag: "Evening ritual",
+    href: "/products/quiet-hours-face-oil",
+  },
+];
+
+export default function FeaturedFaceItems({
+  eyebrow = "Face care, thoughtfully edited",
+  heading = "Face care favorites.",
+  ctaLabel = "EXPLORE MORE",
+  ctaHref = "/products",
+  products = DEFAULT_PRODUCTS,
+}: FeaturedFaceItemsProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const ctaTextRef = useRef<HTMLSpanElement | null>(null);
+  const ctaLineRef = useRef<HTMLSpanElement | null>(null);
+
+  const { contextSafe } = useGSAP(
+    () => {
+      gsap.from(".face-card", {
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.12,
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 80%",
+          toggleActions: "play none none reverse",
+        },
+      });
+    },
+    { scope: sectionRef }
+  );
+
+  const handleCtaEnter = contextSafe(() => {
+    if (ctaTextRef.current) {
+      gsap.to(ctaTextRef.current, {
+        scale: 1.06,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+
+    if (ctaLineRef.current) {
+      gsap.to(ctaLineRef.current, {
+        scaleX: 0.65,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  const handleCtaLeave = contextSafe(() => {
+    if (ctaTextRef.current) {
+      gsap.to(ctaTextRef.current, {
+        scale: 1,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+
+    if (ctaLineRef.current) {
+      gsap.to(ctaLineRef.current, {
+        scaleX: 1,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  return (
+    <section
+      ref={sectionRef}
+      id="face"
+      className="bg-background px-6 py-20 sm:px-10 sm:py-12 lg:px-19"
+    >
+      <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+        <div>
+          <p className="mb-3 text-[10px] tracking-[0.2em] text-[#8C7764] uppercase">
+            {eyebrow}
+          </p>
+          <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">
+            {heading}
+          </h2>
+        </div>
+
+        <Link
+          href={ctaHref}
+          onMouseEnter={handleCtaEnter}
+          onMouseLeave={handleCtaLeave}
+          className="inline-flex w-fit flex-col items-center pb-1 text-base tracking-[0.15em] text-[#51483f] uppercase"
+        >
+          <span ref={ctaTextRef} className="inline-block pb-1">
+            {ctaLabel}
+          </span>
+          <span
+            ref={ctaLineRef}
+            aria-hidden="true"
+            className="block h-px w-full origin-center bg-[#8C7764]"
+          />
+        </Link>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {products.slice(0, 3).map((product) => (
+          <div key={product.id} className="face-card">
+            <ProductCard
+              name={product.name}
+              kind={product.kind}
+              price={product.price}
+              imageSrc={product.imageSrc}
+              imageAlt={product.imageAlt}
+              tag={product.tag}
+              href={product.href}
+              onClick={product.onClick}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

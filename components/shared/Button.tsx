@@ -26,7 +26,7 @@ const variants: Record<
   { base: string; fill: string; hoverText: string; restingText: string }
 > = {
   solid: {
-    base: "bg-secondary text-background border border-secondary",
+    base: "bg-color1 text-background border border-color1",
     fill: "bg-background",
     hoverText: "#8C7764",
     restingText: "#FFFFFF",
