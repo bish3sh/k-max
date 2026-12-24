@@ -33,8 +33,8 @@ const DEFAULT_CATEGORIES: CategoryItem[] = [
     imageAlt: "Face care rituals",
   },
   {
-    id: "body-hair",
-    title: "BODY & HAIR TREATMENTS",
+    id: "body",
+    title: "BODY CARE",
     buttonLabel: "SHOP NOW",
     href: "/collections/body-hair",
     imageSrc: "/images/body.webp",
@@ -42,7 +42,7 @@ const DEFAULT_CATEGORIES: CategoryItem[] = [
   },
   {
     id: "gifts-sets",
-    title: "GIFTS & SETS",
+    title: "HAIR TREATMENTS",
     buttonLabel: "SHOP NOW",
     href: "/collections/gifts-sets",
     imageSrc: "/images/hair.webp",
