@@ -127,8 +127,18 @@ export default function CategorySection({
   return (
     <section
       ref={sectionRef}
-      className={`w-full bg-background mb-15 px-0 py-12 md:px-19 md:py-0 ${className}`}
+      className={`w-full bg-background mt-10 px-15 py-20 md:px-19 md:py-20 ${className}`}
     >
+      <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+        <div>
+          <p className="mb-3 text-[10px] tracking-[0.2em] text-foreground uppercase">
+            Hair care, thoughtfully edited          
+          </p>
+          <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">
+            Hair care favorites.
+          </h2>
+        </div>
+      </div>
       <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 md:grid-cols-3 md:gap-7">
         {categories.map((category) => (
           <Link

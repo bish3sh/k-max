@@ -84,8 +84,8 @@ export default function BestProductCard({
         </div>
       )}
 
-      <div className="absolute bottom-[0%] left-[0%] z-10 flex w-full flex-col items-center bg-gradient-to-t from-color2/95 via-color2/85 to-transparent px-5 pt-10 pb-6 text-center">
-        <h3 className="text-sm font-medium tracking-wide text-foreground">
+      <div className="absolute bottom-[0%] left-[0%] z-10 flex w-full flex-col items-center bg-gradient-to-t from-color3/95 via-color3/85 to-transparent px-5 pt-10 pb-6 text-center">
+        <h3 className="text-sm font-serif tracking-wide text-secondary">
           {name}
         </h3>
         {/* <p className="mt-1 text-sm text-secondary">{price}</p> */}

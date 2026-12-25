@@ -90,7 +90,7 @@ export default function ProductCard({
         )}
 
         {tag && (
-          <span className="absolute top-4 left-4 bg-[#D9CEC5] px-3 py-2 text-[9px] tracking-[0.12em] text-[#51483f] uppercase">
+          <span className="absolute top-4 left-4 bg-color2 px-3 py-2 text-[9px] tracking-[0.12em] text-[#51483f] uppercase">
             {tag}
           </span>
         )}

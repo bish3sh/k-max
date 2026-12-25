@@ -90,7 +90,7 @@ export default function HeroSection() {
       <div className="hero-video absolute top-[0%] left-[0%] h-full w-full">
         <video
           ref={videoRef}
-          src="/videos/cream-2.webm"
+          src="/videos/apply-2.webm"
           muted
           playsInline
           preload="auto"

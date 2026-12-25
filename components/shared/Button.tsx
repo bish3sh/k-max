@@ -26,10 +26,10 @@ const variants: Record<
   { base: string; fill: string; hoverText: string; restingText: string }
 > = {
   solid: {
-    base: "bg-secondary text-background border border-secondary",
-    fill: "bg-background",
-    hoverText: "#8C7764",
-    restingText: "#FFFFFF",
+    base: "bg-comp1 text-secondary ",
+    fill: "bg-color1",
+    hoverText: "#FAF7F4",
+    restingText: "#604f41",
   },
   reverse: {
     base: "bg-background text-primary border border-primary",
@@ -40,8 +40,8 @@ const variants: Record<
   outline: {
     base: "bg-transparent text-secondary border-2 border-secondary",
     fill: "bg-secondary",
-    hoverText: "#FFFFFF",
-    restingText: "#8C7764",
+    hoverText: "#D9CEC5",
+    restingText: "#604f41",
   },
   outline2: {
     base: "bg-transparent text-main border-2 border-main",

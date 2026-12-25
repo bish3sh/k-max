@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { useGSAP } from "@gsap/react";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP);
 
 interface NavItem {
   label: string;
@@ -16,6 +17,7 @@ interface NavItem {
 
 interface NavbarProps {
   items?: NavItem[];
+  pinnedTriggerSelector?: string;
   wishlistHref?: string;
   cartHref?: string;
   wishlistCount?: number;
@@ -25,14 +27,15 @@ interface NavbarProps {
 }
 
 const DEFAULT_ITEMS: NavItem[] = [
-  { label: "Features", href: "#features" },
-  { label: "Work", href: "#work" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Contact", href: "#contact" },
+  { label: "Shop", href: "#shop" },
+  { label: "Face", href: "#face" },
+  { label: "Body", href: "#body" },
+  { label: "Hair", href: "#hair" },
 ];
 
 export default function Navbar({
   items = DEFAULT_ITEMS,
+  pinnedTriggerSelector,
   wishlistHref = "#wishlist",
   cartHref = "#cart",
   wishlistCount = 0,
@@ -41,11 +44,10 @@ export default function Navbar({
   onCartClick,
 }: NavbarProps) {
   const headerRef = useRef<HTMLElement | null>(null);
-  const isHiddenRef = useRef(false);
-  const isScrolledRef = useRef(false);
+  const isOpaqueRef = useRef(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  useGSAP(
+  const { contextSafe } = useGSAP(
     () => {
       const header = headerRef.current;
       if (!header) return;
@@ -59,36 +61,13 @@ export default function Navbar({
         boxShadow: "0 0 0 rgba(15, 23, 42, 0)",
       });
 
-      // const showNavbar = () => {
-      //   if (!isHiddenRef.current) return;
-      //   isHiddenRef.current = false;
-      //   gsap.to(header, {
-      //     top: "0%",
-      //     duration: 0.75,
-      //     ease: "power3.out",
-      //     overwrite: "auto",
-      //   });
-      // };
-
-      // const hideNavbar = () => {
-      //   if (isHiddenRef.current) return;
-      //   isHiddenRef.current = true;
-      //   setMobileOpen(false);
-      //   gsap.to(header, {
-      //     top: "-15%",
-      //     duration: 0.75,
-      //     ease: "power3.inOut",
-      //     overwrite: "auto",
-      //   });
-      // };
-
-      const setOpaqueWhite = () => {
-        if (isScrolledRef.current) return;
-        isScrolledRef.current = true;
+      const setOpaque = () => {
+        if (isOpaqueRef.current) return;
+        isOpaqueRef.current = true;
         gsap.to(header, {
-          backgroundColor: "#8C7764",
-          borderColor: "rgba(15, 23, 42, 0.1)",
-          // color: "#302a25",
+          backgroundColor: "#D9CEC5",
+          borderColor: "#BFAC95",
+          color: "#6c5949",
           boxShadow: "0 4px 20px rgba(15, 23, 42, 0.06)",
           duration: 0.75,
           ease: "power2.out",
@@ -97,8 +76,8 @@ export default function Navbar({
       };
 
       const setTransparent = () => {
-        if (!isScrolledRef.current) return;
-        isScrolledRef.current = false;
+        if (!isOpaqueRef.current) return;
+        isOpaqueRef.current = false;
         gsap.to(header, {
           backgroundColor: "rgba(255, 255, 255, 0)",
           borderColor: "rgba(15, 23, 42, 0)",
@@ -110,27 +89,93 @@ export default function Navbar({
         });
       };
 
-      ScrollTrigger.create({
-        start: 0,
-        end: "max",
-        onUpdate: (self) => {
-          const scrollY = self.scroll();
+      let navTrigger: ScrollTrigger | undefined;
 
-          if (scrollY > 24) {
-            setOpaqueWhite();
-          } else {
-            setTransparent();
-          }
+      const setupPinWatcher = () => {
+        navTrigger?.kill();
 
-          // if (scrollY <= 80 || self.direction === -1) {
-          //   showNavbar();
-          // } else if (self.direction === 1 && scrollY > 80) {
-          //   hideNavbar();
-          // }
-        },
-      });
+        // Find the pinned ScrollTrigger (either matching selector or first pinned trigger on page)
+        const pinnedST = ScrollTrigger.getAll().find((st) => {
+          if (!st.pin) return false;
+          if (!pinnedTriggerSelector) return true;
+          const targetEl = document.querySelector(pinnedTriggerSelector);
+          return st.trigger === targetEl || st.pin === targetEl;
+        });
+
+        if (pinnedST) {
+          navTrigger = ScrollTrigger.create({
+            start: () => pinnedST.start,
+            end: () => pinnedST.end,
+            onEnter: setTransparent,
+            onEnterBack: setTransparent,
+            onLeave: setOpaque,
+            onUpdate: (self) => {
+              if (self.scroll() > pinnedST.end) {
+                setOpaque();
+              } else {
+                setTransparent();
+              }
+            },
+          });
+        } else {
+          // Fallback if no pinned ScrollTrigger exists on the page
+          navTrigger = ScrollTrigger.create({
+            start: 0,
+            end: "max",
+            onUpdate: (self) => {
+              if (self.scroll() > 24) {
+                setOpaque();
+              } else {
+                setTransparent();
+              }
+            },
+          });
+        }
+      };
+
+      // Run after child ScrollTriggers initialize, and re-sync on ScrollTrigger refresh
+      const initTimer = window.setTimeout(setupPinWatcher, 0);
+      ScrollTrigger.addEventListener("refresh", setupPinWatcher);
+
+      return () => {
+        window.clearTimeout(initTimer);
+        ScrollTrigger.removeEventListener("refresh", setupPinWatcher);
+        navTrigger?.kill();
+      };
     },
-    { scope: headerRef }
+    { scope: headerRef, dependencies: [pinnedTriggerSelector] }
+  );
+
+  const handleNavClick = contextSafe(
+    (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      setMobileOpen(false);
+
+      if (!href.startsWith("#")) return;
+
+      if (href === "#top") {
+        e.preventDefault();
+        gsap.to(window, {
+          scrollTo: { y: 0, autoKill: true },
+          duration: 1.1,
+          ease: "power3.inOut",
+          overwrite: "auto",
+        });
+        return;
+      }
+
+      const target = document.querySelector<HTMLElement>(href);
+      if (!target) return;
+
+      e.preventDefault();
+      const navHeight = headerRef.current?.offsetHeight ?? 0;
+
+      gsap.to(window, {
+        scrollTo: { y: target, offsetY: navHeight + 24, autoKill: true },
+        duration: 1.1,
+        ease: "power3.inOut",
+        overwrite: "auto",
+      });
+    }
   );
 
   return (
@@ -146,19 +191,23 @@ export default function Navbar({
           href="#top"
           aria-label="Serein Skin home"
           className="font-serif text-[25px] tracking-[0.12em]"
-          onClick={() => setMobileOpen(false)}
+          onClick={(e) => handleNavClick(e, "#top")}
         >
           <img
-            src="/logo-5.png"
-            alt="Serein Skin"
+            src="/logo-7.png"
+            alt="KMAX"
             className="h-10 w-17 object-contain"
           />
         </a>
 
-        <ul className="hidden items-center gap-7 text-sm font-medium md:flex">
+        <ul className="hidden items-center gap-7 font-serif text-md tracking-[0.15rem] md:flex">
           {items.map((item) => (
             <li key={item.href}>
-              <Link href={item.href} className="hover:opacity-75">
+              <Link
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
+                className="hover:opacity-75"
+              >
                 {item.label}
               </Link>
             </li>
@@ -183,6 +232,7 @@ export default function Navbar({
           ) : (
             <Link
               href={wishlistHref}
+              onClick={(e) => handleNavClick(e, wishlistHref)}
               aria-label="Wishlist"
               className="relative rounded-full p-2 hover:opacity-75"
             >
@@ -212,6 +262,7 @@ export default function Navbar({
           ) : (
             <Link
               href={cartHref}
+              onClick={(e) => handleNavClick(e, cartHref)}
               aria-label="Shopping cart"
               className="relative rounded-full p-2 hover:opacity-75"
             >
@@ -244,7 +295,7 @@ export default function Navbar({
                 <Link
                   href={item.href}
                   className="block py-1 hover:opacity-75"
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => handleNavClick(e, item.href)}
                 >
                   {item.label}
                 </Link>
