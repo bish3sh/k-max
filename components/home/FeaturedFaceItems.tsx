@@ -130,7 +130,7 @@ export default function FeaturedFaceItems({
     >
       <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-3 text-[10px] tracking-[0.2em] text-[#8C7764] uppercase">
+          <p className="mb-3 text-[10px] tracking-[0.2em] text-foreground uppercase">
             {eyebrow}
           </p>
           <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">

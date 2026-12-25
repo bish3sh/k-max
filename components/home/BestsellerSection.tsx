@@ -212,7 +212,7 @@ export default function BestsellerSection({
 
       <div className="mb-10 flex flex-col justify-between gap-4 px-6 pb-4 md:px-19 sm:mb-12 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-3 text-[10px] uppercase tracking-[0.2em] text-[#8C7764]">The shelf, thoughtfully edited</p>
+          <p className="mb-3 text-[10px] uppercase tracking-[0.2em] text-forground">The shelf, thoughtfully edited</p>
           <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">Everyday favorites.</h2>
         </div>
         {/* <Link

@@ -11,7 +11,7 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Serein Skin | Thoughtful skincare, made simple",
+  title: "KMAX Engineering | Thoughtful skincare, made simple",
   description: "Considered skincare formulas and gentle rituals for everyday care.",
 };
 

@@ -74,7 +74,7 @@ export default function TestimonialCard({
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`flex h-full flex-col justify-between border border-[#302a25]/12 bg-color3/30 p-8 text-[#302a25] sm:p-10 ${className}`}
+      className={`flex h-full flex-col justify-between border border-[#302a25]/12 bg-secondary/30 p-8 text-[#302a25] sm:p-10 ${className}`}
     >
       <div>
         <div

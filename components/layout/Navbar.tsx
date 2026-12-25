@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { useGSAP } from "@gsap/react";
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP);
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 interface NavItem {
   label: string;
@@ -17,7 +16,6 @@ interface NavItem {
 
 interface NavbarProps {
   items?: NavItem[];
-  heroSelector?: string;
   wishlistHref?: string;
   cartHref?: string;
   wishlistCount?: number;
@@ -27,16 +25,14 @@ interface NavbarProps {
 }
 
 const DEFAULT_ITEMS: NavItem[] = [
-  { label: "Shop", href: "#bestSeller" },
-  { label: "Face", href: "#face" },
-  { label: "Body", href: "#body" },
-  { label: "hair", href: "#hair" },
-  // { label: "about", href: "#about" },
+  { label: "Features", href: "#features" },
+  { label: "Work", href: "#work" },
+  { label: "Pricing", href: "#pricing" },
+  { label: "Contact", href: "#contact" },
 ];
 
 export default function Navbar({
   items = DEFAULT_ITEMS,
-  heroSelector = "#hero-section",
   wishlistHref = "#wishlist",
   cartHref = "#cart",
   wishlistCount = 0,
@@ -44,144 +40,125 @@ export default function Navbar({
   onWishlistClick,
   onCartClick,
 }: NavbarProps) {
-  const navRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const isHiddenRef = useRef(false);
+  const isScrolledRef = useRef(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const { contextSafe } = useGSAP(
+  useGSAP(
     () => {
-      const bar = navRef.current;
-      if (!bar) return;
+      const header = headerRef.current;
+      if (!header) return;
 
-      const heroEl = document.querySelector<HTMLElement>(heroSelector);
-      const navTargets = bar.querySelectorAll<HTMLElement>(".nav-adaptive");
-
-      gsap.set(bar, {
-        backgroundColor: "rgba(255, 255, 255, 0.14)",
-        backdropFilter: "blur(14px)",
-        borderColor: "rgba(255, 255, 255, 0.28)",
-        boxShadow: "0 8px 32px rgba(15, 23, 42, 0.08)",
-      });
-
-      gsap.set(navTargets, {
+      gsap.set(header, {
+        top: "0%",
+        left: "0%",
+        backgroundColor: "rgba(255, 255, 255, 0)",
+        borderColor: "rgba(15, 23, 42, 0)",
         color: "#ffffff",
+        boxShadow: "0 0 0 rgba(15, 23, 42, 0)",
       });
+
+      // const showNavbar = () => {
+      //   if (!isHiddenRef.current) return;
+      //   isHiddenRef.current = false;
+      //   gsap.to(header, {
+      //     top: "0%",
+      //     duration: 0.75,
+      //     ease: "power3.out",
+      //     overwrite: "auto",
+      //   });
+      // };
+
+      // const hideNavbar = () => {
+      //   if (isHiddenRef.current) return;
+      //   isHiddenRef.current = true;
+      //   setMobileOpen(false);
+      //   gsap.to(header, {
+      //     top: "-15%",
+      //     duration: 0.75,
+      //     ease: "power3.inOut",
+      //     overwrite: "auto",
+      //   });
+      // };
 
       const setOpaqueWhite = () => {
-        gsap.to(bar, {
-          backgroundColor: "rgba(255, 255, 255, 1)",
-          backdropFilter: "blur(0px)",
+        if (isScrolledRef.current) return;
+        isScrolledRef.current = true;
+        gsap.to(header, {
+          backgroundColor: "#8C7764",
           borderColor: "rgba(15, 23, 42, 0.1)",
-          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
-          duration: 0.35,
-          ease: "power2.out",
-          overwrite: "auto",
-        });
-
-        gsap.to(navTargets, {
-          color: "#0f172a",
-          duration: 0.35,
+          // color: "#302a25",
+          boxShadow: "0 4px 20px rgba(15, 23, 42, 0.06)",
+          duration: 0.75,
           ease: "power2.out",
           overwrite: "auto",
         });
       };
 
-      const setGlassmorphic = () => {
-        gsap.to(bar, {
-          backgroundColor: "rgba(255, 255, 255, 0.14)",
-          backdropFilter: "blur(14px)",
-          borderColor: "rgba(255, 255, 255, 0.28)",
-          boxShadow: "0 8px 32px rgba(15, 23, 42, 0.08)",
-          duration: 0.35,
-          ease: "power2.out",
-          overwrite: "auto",
-        });
-
-        gsap.to(navTargets, {
+      const setTransparent = () => {
+        if (!isScrolledRef.current) return;
+        isScrolledRef.current = false;
+        gsap.to(header, {
+          backgroundColor: "rgba(255, 255, 255, 0)",
+          borderColor: "rgba(15, 23, 42, 0)",
           color: "#ffffff",
-          duration: 0.35,
+          boxShadow: "0 0 0 rgba(15, 23, 42, 0)",
+          duration: 0.75,
           ease: "power2.out",
           overwrite: "auto",
         });
       };
 
-      if (heroEl) {
-        ScrollTrigger.create({
-          trigger: heroEl,
-          start: "top top",
-          end: "bottom top",
-          onLeave: setOpaqueWhite,
-          onEnterBack: setGlassmorphic,
-        });
-      } else {
-        ScrollTrigger.create({
-          start: () => window.innerHeight * 0.85,
-          onEnter: setOpaqueWhite,
-          onLeaveBack: setGlassmorphic,
-        });
-      }
-    },
-    { scope: navRef, dependencies: [heroSelector] }
-  );
+      ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (self) => {
+          const scrollY = self.scroll();
 
-  const handleNavClick = contextSafe(
-    (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-      setMobileOpen(false);
+          if (scrollY > 24) {
+            setOpaqueWhite();
+          } else {
+            setTransparent();
+          }
 
-      if (!href.startsWith("#")) return;
-
-      if (href === "#top") {
-        e.preventDefault();
-        gsap.to(window, {
-          scrollTo: { y: 0, autoKill: true },
-          duration: 1.1,
-          ease: "power3.inOut",
-          overwrite: "auto",
-        });
-        return;
-      }
-
-      const target = document.querySelector<HTMLElement>(href);
-      if (!target) return;
-
-      e.preventDefault();
-      const navHeight = navRef.current?.offsetHeight ?? 0;
-
-      gsap.to(window, {
-        scrollTo: { y: target, offsetY: navHeight + 24, autoKill: true },
-        duration: 1.1,
-        ease: "power3.inOut",
-        overwrite: "auto",
+          // if (scrollY <= 80 || self.direction === -1) {
+          //   showNavbar();
+          // } else if (self.direction === 1 && scrollY > 80) {
+          //   hideNavbar();
+          // }
+        },
       });
-    }
+    },
+    { scope: headerRef }
   );
 
   return (
-    <header className="pointer-events-none fixed top-[2%] left-[5%] z-50 w-[90%]">
+    <header
+      ref={headerRef}
+      className="fixed top-[0%] left-[0%] z-50 w-full border-b"
+    >
       <nav
-        ref={navRef}
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto flex max-w-full items-center justify-between rounded-2xl border px-7 py-3"
+        className="mx-auto flex max-w-full items-center justify-between px-6 py-4 md:px-19"
       >
         <a
           href="#top"
           aria-label="Serein Skin home"
-          onClick={(e) => handleNavClick(e, "#top")}
+          className="font-serif text-[25px] tracking-[0.12em]"
+          onClick={() => setMobileOpen(false)}
         >
           <img
-            src="/logo-1.png"
+            src="/logo-5.png"
             alt="Serein Skin"
             className="h-10 w-17 object-contain"
           />
         </a>
 
-        <ul className="hidden items-center gap-12 text-sm font-medium tracking-[0.15em] uppercase md:flex">
+        <ul className="hidden items-center gap-7 text-sm font-medium md:flex">
           {items.map((item) => (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
-                className="nav-adaptive hover:opacity-75"
-              >
+              <Link href={item.href} className="hover:opacity-75">
                 {item.label}
               </Link>
             </li>
@@ -194,7 +171,7 @@ export default function Navbar({
               type="button"
               aria-label="Wishlist"
               onClick={onWishlistClick}
-              className="nav-adaptive relative rounded-full p-2 hover:opacity-75"
+              className="relative rounded-full p-2 hover:opacity-75"
             >
               <Heart className="h-5 w-5" strokeWidth={1.75} />
               {wishlistCount > 0 && (
@@ -206,9 +183,8 @@ export default function Navbar({
           ) : (
             <Link
               href={wishlistHref}
-              onClick={(e) => handleNavClick(e, wishlistHref)}
               aria-label="Wishlist"
-              className="nav-adaptive relative rounded-full p-2 hover:opacity-75"
+              className="relative rounded-full p-2 hover:opacity-75"
             >
               <Heart className="h-5 w-5" strokeWidth={1.75} />
               {wishlistCount > 0 && (
@@ -224,7 +200,7 @@ export default function Navbar({
               type="button"
               aria-label="Shopping cart"
               onClick={onCartClick}
-              className="nav-adaptive relative rounded-full p-2 hover:opacity-75"
+              className="relative rounded-full p-2 hover:opacity-75"
             >
               <ShoppingCart className="h-5 w-5" strokeWidth={1.75} />
               {cartCount > 0 && (
@@ -236,9 +212,8 @@ export default function Navbar({
           ) : (
             <Link
               href={cartHref}
-              onClick={(e) => handleNavClick(e, cartHref)}
               aria-label="Shopping cart"
-              className="nav-adaptive relative rounded-full p-2 hover:opacity-75"
+              className="relative rounded-full p-2 hover:opacity-75"
             >
               <ShoppingCart className="h-5 w-5" strokeWidth={1.75} />
               {cartCount > 0 && (
@@ -254,7 +229,7 @@ export default function Navbar({
             aria-expanded={mobileOpen}
             aria-label="Toggle menu"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="nav-adaptive rounded-full border border-current/25 px-3.5 py-1.5 text-sm font-medium md:hidden"
+            className="rounded-full border border-current/25 px-3.5 py-1.5 text-sm font-medium md:hidden"
           >
             {mobileOpen ? "Close" : "Menu"}
           </button>
@@ -262,14 +237,14 @@ export default function Navbar({
       </nav>
 
       {mobileOpen && (
-        <div className="pointer-events-auto mx-auto mt-2 max-w-6xl rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl md:hidden">
+        <div className="border-t border-slate-200 bg-white px-6 py-4 text-[#302a25] shadow-lg md:hidden">
           <ul className="flex flex-col gap-3 text-sm font-medium">
             {items.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   className="block py-1 hover:opacity-75"
-                  onClick={(e) => handleNavClick(e, item.href)}
+                  onClick={() => setMobileOpen(false)}
                 >
                   {item.label}
                 </Link>

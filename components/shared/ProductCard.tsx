@@ -64,7 +64,7 @@ export default function ProductCard({
       onClick={!href ? onClick : undefined}
       className={`group ${href || onClick ? "cursor-pointer" : ""} ${className}`}
     >
-      <div className="relative aspect-[0.95] overflow-hidden bg-[#D9CEC5]">
+      <div className="relative aspect-[0.95] overflow-hidden bg-[#D9CEC5] border border-color1">
         {!imgError && imageSrc ? (
           <div
             ref={imageRef}
@@ -99,9 +99,9 @@ export default function ProductCard({
       <div className="flex justify-between gap-3 pt-4">
         <div>
           <h3 className="font-serif text-xl text-secondary">{name}</h3>
-          {kind && <p className="mt-1 text-xs text-[#75685b]">{kind}</p>}
+          {kind && <p className="mt-1 text-xs text-foreground">{kind}</p>}
         </div>
-        <span className="shrink-0 text-sm text-secondary">{price}</span>
+        <span className="shrink-0 text-sm font-semibold text-secondary">{price}</span>
       </div>
     </article>
   );
