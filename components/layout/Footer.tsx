@@ -1,27 +1,67 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUp } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { useGSAP } from "@gsap/react";
+import Button from "../shared/Button";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP);
 
-export default function Footer() {
+interface FooterNavItem {
+  label: string;
+  href: string;
+}
+
+interface FooterProps {
+  logoSrc?: string;
+  logoAlt?: string;
+  tagline?: string;
+  navItems?: FooterNavItem[];
+  copyrightText?: string;
+  designedByLabel?: string;
+  designedByName?: string;
+  designedByHref?: string;
+  designedByLogoSrc?: string;
+}
+
+const DEFAULT_NAV_ITEMS: FooterNavItem[] = [
+  { label: "Home", href: "#top" },
+  { label: "Our Story", href: "/about" },
+  { label: "Product", href: "/products" },
+  { label: "Blog", href: "/blog" },
+  { label: "Review", href: "/reviews" },
+  { label: "Contact", href: "/contact" },
+];
+
+export default function Footer({
+  logoSrc = "/logo-6.png",
+  logoAlt = "KMAX Skincare",
+  tagline = "Organic ingredients that nourish the skin and promote its natural radiance.",
+  navItems = DEFAULT_NAV_ITEMS,
+  copyrightText = "© Copyright 2026 | All Rights Reserved",
+  designedByLabel = "Designed & developed by",
+  designedByName = "WebX Nepal",
+  designedByHref = "#",
+  designedByLogoSrc ="web-logo.webp",
+}: FooterProps) {
   const footerRef = useRef<HTMLElement | null>(null);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  useGSAP(
+  const { contextSafe } = useGSAP(
     () => {
       gsap.from(".footer-item", {
         opacity: 0,
-        duration: 0.7,
-        stagger: 0.1,
+        duration: 0.75,
+        stagger: 0.12,
         ease: "power2.out",
         scrollTrigger: {
           trigger: footerRef.current,
-          start: "top 90%",
+          start: "top 88%",
           once: true,
         },
       });
@@ -36,151 +76,198 @@ export default function Footer() {
     setEmail("");
   };
 
+  const handleBackToTop = contextSafe(() => {
+    gsap.to(window, {
+      scrollTo: { y: 0, autoKill: true },
+      duration: 1.1,
+      ease: "power3.inOut",
+      overwrite: "auto",
+    });
+  });
+
   return (
     <footer
       ref={footerRef}
-      className="relative z-10 w-full bg-secondary px-6 pt-16 pb-10 text-background sm:px-19 sm:pt-20"
+      className="relative z-10 w-full border-t border-secondary/15 bg-color3 px-6 pt-16 pb-8 text-secondary sm:px-10 sm:pt-20 lg:px-19"
     >
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-12 lg:grid-cols-12">
-        <div className="footer-item lg:col-span-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-            Unlock 10% off
-          </p>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-background/85">
-            Get 10% off your first order, plus access to exclusive releases,
-            updates, and routines.
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Left Column: Stay Up To Date */}
+        <div className="footer-item lg:col-span-4">
+          <h3 className="font-serif text-xl tracking-[0.06em] text-secondary uppercase sm:text-2xl">
+            Stay up to date
+          </h3>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-secondary/80">
+            Be the first to know about our latest botanical releases, skincare
+            rituals, and exclusive offers.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-5 flex max-w-md">
+          <form onSubmit={handleSubmit} className="mt-7 max-w-sm">
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email address here..."
+              placeholder="EMAIL"
               aria-label="Email address"
-              className="w-full border border-background/40 bg-background px-4 py-3 text-sm text-[#302a25] placeholder:text-[#75685b] focus:outline-none"
+              required
+              className="w-full border-b border-secondary/45 bg-transparent pb-2.5 text-xs tracking-[0.18em] text-secondary placeholder:text-secondary/55 focus:border-secondary focus:outline-none"
             />
-            <button
-              type="submit"
-              className="shrink-0 border border-l-0 border-background/40 bg-color1 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-background transition-colors hover:bg-color2  cursor-pointer"
-            >
-              Sign up
-            </button>
+
+            <div className="mt-6">
+              <Button
+                type="submit"
+                label="Subscribe"
+                variant="outline"
+                size="sm"
+                className="normal-case tracking-[0.08em]"
+              />
+            </div>
           </form>
+
           {submitted && (
-            <p className="mt-2 text-xs text-background/90">
-              You are on the list.
+            <p className="mt-3 text-xs tracking-wide text-secondary">
+              Thank you for subscribing.
             </p>
           )}
+        </div>
 
-          <div className="mt-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-              Join the community
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/20 text-background transition-colors hover:bg-background hover:text-secondary"
+        {/* Center Column: Brand Logo, Tagline & Social Icons */}
+        <div className="footer-item flex flex-col items-center text-center lg:col-span-4">
+          <Link
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              handleBackToTop();
+            }}
+            aria-label={logoAlt}
+            className="inline-flex items-center justify-center"
+          >
+            <img
+              src={logoSrc}
+              alt={logoAlt}
+              className="h-24 w-auto object-contain sm:h-28"
+            />
+          </Link>
+
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-secondary/85">
+            {tagline}
+          </p>
+
+          <div className="mt-6 flex items-center justify-center gap-3.5">
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Facebook"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.3v2.4H7.5v3.2h2.7V21h3.3z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://linkedin.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="LinkedIn"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                <path d="M6.94 5a2 2 0 1 1-4-.002 2 2 0 0 1 4 .002zM7 8.48H3V21h4V8.48zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-4 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.72-2.91l.04-1.68z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Instagram"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5 fill-none stroke-current"
+                strokeWidth="1.9"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4 fill-none stroke-current"
-                  strokeWidth="1.8"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <circle cx="17.5" cy="6.5" r="1" className="fill-current stroke-none" />
-                </svg>
-              </a>
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Facebook"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/20 text-background transition-colors hover:bg-background hover:text-secondary"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4 fill-current"
-                >
-                  <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.3v2.4H7.5v3.2h2.7V21h3.3z" />
-                </svg>
-              </a>
-            </div>
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle
+                  cx="17.5"
+                  cy="6.5"
+                  r="1"
+                  className="fill-current stroke-none"
+                />
+              </svg>
+            </a>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-7 lg:justify-items-end">
-          <div className="footer-item">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-              Shop KMAX
-            </p>
-            <ul className="mt-4 space-y-3 text-sm text-background/85">
-              <li><a href="/shop" className="hover:underline">Best Sellers</a></li>
-              <li><a href="/shop?category=cleansers" className="hover:underline">Face Products</a></li>
-              <li><a href="/shop?category=serums" className="hover:underline">Body Creams</a></li>
-              <li><a href="/shop?category=moisturizers" className="hover:underline">Moisturizers</a></li>
-              <li><a href="/shop?category=body" className="hover:underline">Body Care</a></li>
-              <li><a href="/shop?category=sets" className="hover:underline">Sets</a></li>
+        {/* Right Column: Navigate Links & Smooth Back-to-Top */}
+        <div className="footer-item flex flex-col lg:col-span-4 lg:items-end">
+          <div className="w-full">
+            <h3 className="border-b border-secondary/20 pb-3 font-serif text-xl tracking-[0.06em] text-secondary uppercase sm:text-2xl lg:text-right">
+              Navigate
+            </h3>
+
+            <ul className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 text-xs tracking-[0.2em] text-secondary uppercase sm:grid-cols-3 lg:text-right">
+              {navItems.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="transition-opacity hover:opacity-65"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="footer-item">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-              Learn
-            </p>
-            <ul className="mt-4 space-y-3 text-sm text-background/85">
-              <li><a href="/about" className="hover:underline">Our Story</a></li>
-              <li><a href="/#quote" className="hover:underline">Philosophy</a></li>
-              <li><a href="/ingredients" className="hover:underline">About Us</a></li>
-              {/* <li><a href="/rewards" className="hover:underline">Rewards</a></li>
-              <li><a href="/routine-finder" className="hover:underline">Routine Quiz</a></li>
-              <li><a href="/journal" className="hover:underline">Journal</a></li> */}
-            </ul>
-          </div>
-
-          <div className="footer-item">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-              Need Help?
-            </p>
-            <ul className="mt-4 space-y-3 text-sm text-background/85">
-              <li><a href="/contact" className="hover:underline">Contact Us</a></li>
-              <li><a href="/track-order" className="hover:underline">Track Order</a></li>
-              <li><a href="/faq" className="hover:underline">FAQ</a></li>
-              <li><a href="/shipping" className="hover:underline">Shipping &amp; Returns</a></li>
-            </ul>
-          </div>
+          <button
+            type="button"
+            onClick={handleBackToTop}
+            aria-label="Back to top"
+            className="group mt-10 inline-flex cursor-pointer items-center gap-3 self-start text-xs tracking-[0.2em] text-secondary uppercase lg:self-end"
+          >
+            <span>Top</span>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-secondary/60 transition-colors group-hover:bg-secondary group-hover:text-background">
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </span>
+          </button>
         </div>
       </div>
 
-      <div className="footer-item mx-auto mt-14 w-full max-w-[1440px] border-t border-background/30 pt-6">
-        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-          <div>
-            <p className="font-serif text-xl tracking-[-0.02em]">KMAX</p>
-            <p className="mt-1 text-xs text-background/75">
-              Copyright © 2026, KMAX
-            </p>
-          </div>
+      {/* Bottom Bar: Copyright & Designed By with Logo Space */}
+      <div className="footer-item mx-auto mt-14 w-full max-w-[1440px] pt-6">
+        <div className="flex flex-col items-center justify-center gap-2 text-center text-xs text-secondary/80 sm:flex-row sm:gap-4">
+          <span>{copyrightText}</span>
 
-          <div className="flex items-center gap-6 text-xs uppercase tracking-[0.14em] text-background/85">
-            <a href="/terms" className="hover:underline">Terms &amp; Conditions</a>
-            <span aria-hidden="true">•</span>
-            <a href="/privacy" className="hover:underline">Privacy Policy</a>
-          </div>
+          <span aria-hidden="true" className="hidden text-secondary/40 sm:inline">
+            |
+          </span>
 
-          {/* <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-[0.12em]">
-            {["AMEX", "Apple Pay", "Shop Pay", "Mastercard", "Visa"].map((badge) => (
-              <span
-                key={badge}
-                className="rounded-sm bg-background px-2.5 py-1 text-[#302a25]"
-              >
-                {badge}
-              </span>
-            ))}
-          </div> */}
+          <div className="inline-flex flex-wrap items-center justify-center gap-2">
+            <span>{designedByLabel}</span>
+            <a
+              href={designedByHref}
+              target={designedByHref.startsWith("http") ? "_blank" : undefined}
+              rel={designedByHref.startsWith("http") ? "noreferrer" : undefined}
+              className="inline-flex items-center gap-2 font-medium text-secondary underline underline-offset-4 transition-opacity hover:opacity-75"
+            >
+              {designedByLogoSrc ? (
+                <img
+                  src={designedByLogoSrc}
+                  alt={designedByName}
+                  className="h-5 w-auto object-contain"
+                />
+              ) : (
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-dashed border-secondary/45 text-[9px] tracking-normal uppercase">
+                  Logo
+                </span>
+              )}
+              {/* <span>{designedByName}</span> */}
+            </a>
+          </div>
         </div>
       </div>
     </footer>

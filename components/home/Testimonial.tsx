@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Draggable } from "gsap/Draggable";
 import { useGSAP } from "@gsap/react";
 import TestimonialCard, { TestimonialCardProps } from "../shared/TestimonialCard";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, Draggable, useGSAP);
 
 export interface TestimonialItem extends TestimonialCardProps {
   id: string;
@@ -68,25 +70,122 @@ export default function TestimonialSection({
   testimonials = DEFAULT_TESTIMONIALS,
 }: TestimonialSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const mobileViewportRef = useRef<HTMLDivElement | null>(null);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   const ctaTextRef = useRef<HTMLSpanElement | null>(null);
   const ctaLineRef = useRef<HTMLSpanElement | null>(null);
+  const currentIndexRef = useRef(0);
+
+  const items = testimonials.slice(0, 4);
+  const maxIndex = Math.max(0, items.length - 1);
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    if (currentIndex > maxIndex) {
+      setCurrentIndex(maxIndex);
+      currentIndexRef.current = maxIndex;
+    }
+  }, [currentIndex, maxIndex]);
+
+  const getSlideWidth = () => mobileViewportRef.current?.offsetWidth ?? 0;
 
   const { contextSafe } = useGSAP(
     () => {
-      gsap.from(".testimonial-card", {
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.14,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 80%",
-          toggleActions: "play none none reverse",
-        },
+      const mm = gsap.matchMedia();
+
+      // Tablet & Desktop (>= 640px): 2-col -> 4-col grid stagger entrance
+      mm.add("(min-width: 640px)", () => {
+        gsap.from(".testimonial-card", {
+          opacity: 0,
+          duration: 0.75,
+          stagger: 0.14,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+            toggleActions: "play none none reverse",
+          },
+        });
       });
+
+      // Mobile (< 640px): Single-card swipable carousel
+      mm.add("(max-width: 639px)", () => {
+        const track = mobileTrackRef.current;
+        if (!track) return;
+
+        let startX = 0;
+
+        const getBounds = () => ({
+          minX: -(maxIndex * getSlideWidth()),
+          maxX: 0,
+        });
+
+        gsap.set(track, { x: -(currentIndexRef.current * getSlideWidth()) });
+
+        const [draggable] = Draggable.create(track, {
+          type: "x",
+          edgeResistance: 0.72,
+          allowNativeTouchScrolling: true,
+          bounds: getBounds(),
+          onPress() {
+            gsap.killTweensOf(track);
+            startX = this.x;
+          },
+          onRelease() {
+            const slideWidth = getSlideWidth();
+            if (slideWidth <= 0) return;
+
+            const deltaX = this.x - startX;
+            const threshold = Math.min(45, slideWidth * 0.2);
+
+            let targetIndex = Math.round(-this.x / slideWidth);
+
+            if (deltaX < -threshold && targetIndex === currentIndexRef.current) {
+              targetIndex = currentIndexRef.current + 1;
+            } else if (
+              deltaX > threshold &&
+              targetIndex === currentIndexRef.current
+            ) {
+              targetIndex = currentIndexRef.current - 1;
+            }
+
+            goToSlide(targetIndex);
+          },
+        });
+
+        const handleResize = () => {
+          draggable?.applyBounds(getBounds());
+          gsap.set(track, { x: -(currentIndexRef.current * getSlideWidth()) });
+        };
+
+        window.addEventListener("resize", handleResize);
+
+        return () => {
+          window.removeEventListener("resize", handleResize);
+          draggable?.kill();
+        };
+      });
+
+      return () => mm.revert();
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [maxIndex] }
   );
+
+  const goToSlide = contextSafe((nextIndex: number) => {
+    const clamped = Math.max(0, Math.min(nextIndex, maxIndex));
+    currentIndexRef.current = clamped;
+    setCurrentIndex(clamped);
+
+    const slideWidth = getSlideWidth();
+    if (mobileTrackRef.current) {
+      gsap.to(mobileTrackRef.current, {
+        x: -(clamped * slideWidth),
+        duration: 0.55,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    }
+  });
 
   const handleCtaEnter = contextSafe(() => {
     if (ctaTextRef.current) {
@@ -132,14 +231,14 @@ export default function TestimonialSection({
     <section
       ref={sectionRef}
       id="testimonials"
-      className="bg-background px-6 py-20 sm:px-10 sm:py-28 lg:px-19"
+      className="bg-background px-6 py-16 sm:px-10 sm:py-24 lg:px-19 lg:py-28"
     >
-      <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
         <div>
           <p className="mb-3 text-[10px] tracking-[0.2em] text-[#8C7764] uppercase">
             {eyebrow}
           </p>
-          <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">
+          <h2 className="font-serif text-3xl tracking-[-0.03em] text-secondary sm:text-4xl lg:text-5xl">
             {heading}
           </h2>
         </div>
@@ -161,8 +260,74 @@ export default function TestimonialSection({
         </Link> */}
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {testimonials.slice(0, 4).map((item) => (
+      {/* Mobile (< 640px): Single-Card Swipable Carousel */}
+      <div className="sm:hidden">
+        <div
+          ref={mobileViewportRef}
+          className="relative w-full overflow-hidden"
+        >
+          <div
+            ref={mobileTrackRef}
+            className="flex w-full touch-pan-y select-none"
+          >
+            {items.map((item) => (
+              <div key={item.id} className="w-full shrink-0">
+                <TestimonialCard
+                  quote={item.quote}
+                  author={item.author}
+                  detail={item.detail}
+                  productName={item.productName}
+                  rating={item.rating}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Mobile Carousel Controls & Pagination Dots */}
+        <div className="mt-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {items.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Go to testimonial ${idx + 1}`}
+                onClick={() => goToSlide(idx)}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  currentIndex === idx
+                    ? "w-6 bg-secondary"
+                    : "w-1.5 bg-secondary/25"
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Previous testimonial"
+              onClick={() => goToSlide(currentIndex - 1)}
+              disabled={currentIndex === 0}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next testimonial"
+              onClick={() => goToSlide(currentIndex + 1)}
+              disabled={currentIndex >= maxIndex}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Tablet & Desktop (>= 640px): 2-column -> 4-column Grid */}
+      <div className="hidden gap-5 sm:grid sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((item) => (
           <div key={item.id} className="testimonial-card">
             <TestimonialCard
               quote={item.quote}

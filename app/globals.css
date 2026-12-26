@@ -6,7 +6,7 @@
   --background: #D9CEC5;
   --foreground: #302a25;
   --primary: #000000;
-  /* --secondary: #8C7764; */
+  --footer: #8C7764;
   --secondary: #604f41;
   --color1: #BFAC95;
   --color2: #D9C6B0;
@@ -30,6 +30,7 @@
   --color-comp2: var(--comp2);
   --color-comp3: var(--comp3);
   --color-comp4: var(--comp4);
+  --color-footer: var(--footer);
   --color-secondary: var(--secondary);
   --font-sans: var(--font-nunito-sans), "Avenir", "Avenir Next", sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;

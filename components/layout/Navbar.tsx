@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart, Menu, ShoppingCart, X } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -44,6 +44,7 @@ export default function Navbar({
   onCartClick,
 }: NavbarProps) {
   const headerRef = useRef<HTMLElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const isOpaqueRef = useRef(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -94,7 +95,6 @@ export default function Navbar({
       const setupPinWatcher = () => {
         navTrigger?.kill();
 
-        // Find the pinned ScrollTrigger (either matching selector or first pinned trigger on page)
         const pinnedST = ScrollTrigger.getAll().find((st) => {
           if (!st.pin) return false;
           if (!pinnedTriggerSelector) return true;
@@ -118,7 +118,6 @@ export default function Navbar({
             },
           });
         } else {
-          // Fallback if no pinned ScrollTrigger exists on the page
           navTrigger = ScrollTrigger.create({
             start: 0,
             end: "max",
@@ -133,7 +132,6 @@ export default function Navbar({
         }
       };
 
-      // Run after child ScrollTriggers initialize, and re-sync on ScrollTrigger refresh
       const initTimer = window.setTimeout(setupPinWatcher, 0);
       ScrollTrigger.addEventListener("refresh", setupPinWatcher);
 
@@ -145,6 +143,57 @@ export default function Navbar({
     },
     { scope: headerRef, dependencies: [pinnedTriggerSelector] }
   );
+
+  // Smooth GSAP height & staggered link reveal for mobile menu
+  useEffect(() => {
+    const menu = mobileMenuRef.current;
+    if (!menu) return;
+
+    const links = menu.querySelectorAll(".mobile-nav-item");
+    gsap.killTweensOf([menu, links]);
+
+    if (mobileOpen) {
+      gsap.set(menu, { display: "block" });
+      gsap.fromTo(
+        menu,
+        { height: 0, opacity: 0 },
+        {
+          height: "auto",
+          opacity: 1,
+          duration: 0.45,
+          ease: "power3.out",
+        }
+      );
+      gsap.fromTo(
+        links,
+        { y: -10, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.35,
+          stagger: 0.06,
+          delay: 0.1,
+          ease: "power2.out",
+        }
+      );
+    } else {
+      gsap.to(links, {
+        y: -8,
+        opacity: 0,
+        duration: 0.2,
+        ease: "power2.in",
+      });
+      gsap.to(menu, {
+        height: 0,
+        opacity: 0,
+        duration: 0.35,
+        ease: "power3.inOut",
+        onComplete: () => {
+          gsap.set(menu, { display: "none" });
+        },
+      });
+    }
+  }, [mobileOpen]);
 
   const handleNavClick = contextSafe(
     (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -214,7 +263,7 @@ export default function Navbar({
           ))}
         </ul>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {onWishlistClick ? (
             <button
               type="button"
@@ -278,32 +327,45 @@ export default function Navbar({
           <button
             type="button"
             aria-expanded={mobileOpen}
-            aria-label="Toggle menu"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="rounded-full border border-current/25 px-3.5 py-1.5 text-sm font-medium md:hidden"
+            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full p-2 transition-opacity hover:opacity-75 md:hidden"
           >
-            {mobileOpen ? "Close" : "Menu"}
+            <Menu
+              strokeWidth={1.75}
+              className={`h-5 w-5 transition-all duration-300 ${
+                mobileOpen ? "rotate-90 scale-75 opacity-0" : "rotate-0 scale-100 opacity-100"
+              }`}
+            />
+            <X
+              strokeWidth={1.75}
+              className={`absolute h-5 w-5 transition-all duration-300 ${
+                mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-75 opacity-0"
+              }`}
+            />
           </button>
         </div>
       </nav>
 
-      {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-6 py-4 text-[#302a25] shadow-lg md:hidden">
-          <ul className="flex flex-col gap-3 text-sm font-medium">
-            {items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="block py-1 hover:opacity-75"
-                  onClick={(e) => handleNavClick(e, item.href)}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div
+        ref={mobileMenuRef}
+        style={{ display: "none", height: 0, opacity: 0 }}
+        className="overflow-hidden border-t border-secondary/15 bg-background text-secondary shadow-lg md:hidden"
+      >
+        <ul className="flex flex-col gap-1 px-6 py-5 font-serif text-base tracking-[0.15em]">
+          {items.map((item) => (
+            <li key={item.href} className="mobile-nav-item">
+              <Link
+                href={item.href}
+                className="block py-2 transition-opacity hover:opacity-70"
+                onClick={(e) => handleNavClick(e, item.href)}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </header>
   );
 }

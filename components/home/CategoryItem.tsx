@@ -127,26 +127,27 @@ export default function CategorySection({
   return (
     <section
       ref={sectionRef}
-      className={`w-full bg-background mt-10 px-15 py-20 md:px-19 md:py-20 ${className}`}
+      className={`mt-6 w-full bg-background px-6 py-16 sm:mt-10 sm:px-10 sm:py-20 lg:px-19 ${className}`}
     >
-      <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
         <div>
           <p className="mb-3 text-[10px] tracking-[0.2em] text-foreground uppercase">
-            Hair care, thoughtfully edited          
+            Targeted Solutions
           </p>
-          <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">
-            Hair care favorites.
+          <h2 className="font-serif text-3xl tracking-[-0.03em] text-secondary sm:text-4xl lg:text-5xl">
+            Our Categories
           </h2>
         </div>
       </div>
-      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 md:grid-cols-3 md:gap-7">
+
+      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
         {categories.map((category) => (
           <Link
             key={category.id}
             href={category.href}
             onMouseEnter={(e) => handleMouseEnter(e.currentTarget)}
             onMouseLeave={(e) => handleMouseLeave(e.currentTarget)}
-            className="category-card relative block aspect-[3/4] w-full overflow-hidden bg-[#e8e2dc]"
+            className="category-card relative block aspect-[4/3] w-full overflow-hidden bg-[#e8e2dc] sm:aspect-[3/4]"
           >
             <img
               src={category.imageSrc}
@@ -154,17 +155,14 @@ export default function CategorySection({
               className="category-img h-full w-full object-cover object-center"
             />
 
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
 
-            <div className="absolute bottom-[7%] left-[8%] z-10 flex flex-col items-start gap-4 pr-6">
+            <div className="absolute bottom-6 left-6 z-10 flex flex-col items-start gap-3 pr-6 sm:bottom-[7%] sm:left-[8%] sm:gap-4">
               <h3 className="text-xs font-normal tracking-[0.16em] text-white uppercase sm:text-sm">
                 {category.title}
               </h3>
 
-              {/* <span className="category-cta inline-block border border-white/80 px-7 py-2.5 text-[11px] font-medium tracking-[0.18em] text-white uppercase">
-                {category.buttonLabel || "SHOP NOW"}
-              </span> */}
-              <Button variant="outline2" label="shop now" size="sm"></Button>
+              <Button variant="outline2" label="shop now" size="sm" />
             </div>
           </Link>
         ))}

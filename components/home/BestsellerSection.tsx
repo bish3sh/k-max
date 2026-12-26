@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import gsap from "gsap";
+import { Draggable } from "gsap/Draggable";
 import { useGSAP } from "@gsap/react";
-import Button from "../shared/Button";
 import BestProductCard, { BestProductCardProps } from "../shared/BestProductCard";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, Draggable);
 
 export interface BestsellerItem extends BestProductCardProps {
   id: string;
@@ -73,51 +73,156 @@ const DEFAULT_PRODUCTS: BestsellerItem[] = [
   },
 ];
 
-const VISIBLE_COUNT = 4;
+const getVisibleCount = () => {
+  if (typeof window === "undefined") return 4;
+  if (window.innerWidth < 640) return 1;
+  if (window.innerWidth < 1024) return 2;
+  return 4;
+};
 
 export default function BestsellerSection({
-  heading = "Best Sellers",
-  viewMoreLabel = "View more",
-  viewMoreHref = "/products",
-  onViewMoreClick,
+  heading = "Everyday favorites.",
+  viewMoreLabel = "SHOP NOW",
+  viewMoreHref = "/shop",
   products = DEFAULT_PRODUCTS,
 }: BestsellerSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
-    const ctaTextRef = useRef<HTMLSpanElement | null>(null);
+  const ctaTextRef = useRef<HTMLSpanElement | null>(null);
   const ctaLineRef = useRef<HTMLSpanElement | null>(null);
+  const currentIndexRef = useRef(0);
+
+  const [visibleCount, setVisibleCount] = useState<number>(4);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   const totalItems = products.length;
-  const maxIndex = Math.max(0, totalItems - VISIBLE_COUNT);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const maxIndex = Math.max(0, totalItems - visibleCount);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setVisibleCount(getVisibleCount());
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (currentIndex > maxIndex) {
+      setCurrentIndex(maxIndex);
+      currentIndexRef.current = maxIndex;
+    }
+  }, [currentIndex, maxIndex]);
+
+  const getStepWidth = () => {
+    const viewport = viewportRef.current;
+    if (!viewport) return 0;
+    return viewport.offsetWidth / visibleCount;
+  };
 
   const { contextSafe } = useGSAP(
     () => {
-      if (!trackRef.current || !progressRef.current) return;
+      const track = trackRef.current;
+      const progress = progressRef.current;
+      if (!track || !progress) return;
 
-      const initialStepPercent = (100 / VISIBLE_COUNT) * currentIndex;
-      const initialProgressPercent =
-        maxIndex > 0 ? (currentIndex / maxIndex) * 100 : 100;
+      const clamped = Math.min(currentIndexRef.current, maxIndex);
+      const stepWidth = getStepWidth();
+      const progressPercent =
+        maxIndex > 0 ? (clamped / maxIndex) * 100 : 100;
 
-      gsap.set(trackRef.current, { left: `-${initialStepPercent}%` });
-      gsap.set(progressRef.current, { width: `${initialProgressPercent}%` });
+      gsap.set(track, { x: -(clamped * stepWidth) });
+      gsap.set(progress, { width: `${progressPercent}%` });
+
+      const mm = gsap.matchMedia();
+
+      mm.add("(max-width: 1023px)", () => {
+        let startX = 0;
+
+        const getBounds = () => ({
+          minX: -(maxIndex * getStepWidth()),
+          maxX: 0,
+        });
+
+        const [draggable] = Draggable.create(track, {
+          type: "x",
+          edgeResistance: 0.72,
+          dragClickables: true,
+          allowNativeTouchScrolling: true,
+          bounds: getBounds(),
+          onPress() {
+            gsap.killTweensOf(track);
+            startX = this.x;
+          },
+          onDrag() {
+            const step = getStepWidth();
+            const totalTravel = maxIndex * step;
+            if (totalTravel <= 0) return;
+
+            const rawProgress = Math.max(
+              0,
+              Math.min(100, (-this.x / totalTravel) * 100)
+            );
+            gsap.set(progress, { width: `${rawProgress}%` });
+          },
+          onRelease() {
+            const step = getStepWidth();
+            if (step <= 0) return;
+
+            const deltaX = this.x - startX;
+            const swipeThreshold = Math.min(50, step * 0.2);
+
+            let targetIndex = Math.round(-this.x / step);
+
+            if (
+              deltaX < -swipeThreshold &&
+              targetIndex === currentIndexRef.current
+            ) {
+              targetIndex = currentIndexRef.current + 1;
+            } else if (
+              deltaX > swipeThreshold &&
+              targetIndex === currentIndexRef.current
+            ) {
+              targetIndex = currentIndexRef.current - 1;
+            }
+
+            goToIndex(targetIndex);
+          },
+        });
+
+        const handleBoundsResize = () => {
+          draggable?.applyBounds(getBounds());
+        };
+
+        window.addEventListener("resize", handleBoundsResize);
+
+        return () => {
+          window.removeEventListener("resize", handleBoundsResize);
+          draggable?.kill();
+        };
+      });
+
+      return () => mm.revert();
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [visibleCount, maxIndex] }
   );
 
   const goToIndex = contextSafe((nextIndex: number) => {
     const clampedIndex = Math.max(0, Math.min(nextIndex, maxIndex));
+    currentIndexRef.current = clampedIndex;
     setCurrentIndex(clampedIndex);
 
-    const offsetPercent = (100 / VISIBLE_COUNT) * clampedIndex;
+    const stepWidth = getStepWidth();
     const progressPercent =
       maxIndex > 0 ? (clampedIndex / maxIndex) * 100 : 100;
 
     if (trackRef.current) {
       gsap.to(trackRef.current, {
-        left: `-${offsetPercent}%`,
-        duration: 0.7,
+        x: -(clampedIndex * stepWidth),
+        duration: 0.6,
         ease: "power3.out",
         overwrite: "auto",
       });
@@ -126,7 +231,7 @@ export default function BestsellerSection({
     if (progressRef.current) {
       gsap.to(progressRef.current, {
         width: `${progressPercent}%`,
-        duration: 0.7,
+        duration: 0.6,
         ease: "power3.out",
         overwrite: "auto",
       });
@@ -134,26 +239,26 @@ export default function BestsellerSection({
   });
 
   const handleCtaEnter = contextSafe(() => {
-      if (ctaTextRef.current) {
-        gsap.to(ctaTextRef.current, {
-          scale: 1.06,
-          duration: 0.35,
-          ease: "power2.out",
-          overwrite: "auto",
-        });
-      }
-  
-      if (ctaLineRef.current) {
-        gsap.to(ctaLineRef.current, {
-          scaleX: 0.65,
-          duration: 0.35,
-          ease: "power2.out",
-          overwrite: "auto",
-        });
-      }
-    });
+    if (ctaTextRef.current) {
+      gsap.to(ctaTextRef.current, {
+        scale: 1.06,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
 
-    const handleCtaLeave = contextSafe(() => {
+    if (ctaLineRef.current) {
+      gsap.to(ctaLineRef.current, {
+        scaleX: 0.65,
+        duration: 0.35,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  const handleCtaLeave = contextSafe(() => {
     if (ctaTextRef.current) {
       gsap.to(ctaTextRef.current, {
         scale: 1,
@@ -173,8 +278,6 @@ export default function BestsellerSection({
     }
   });
 
-
-
   const handlePrev = () => {
     if (currentIndex > 0) {
       goToIndex(currentIndex - 1);
@@ -192,49 +295,28 @@ export default function BestsellerSection({
 
   return (
     <section
-    id="bestSeller"
+      id="bestSeller"
       ref={sectionRef}
-      className="w-full bg-background py-15 text-[#302a25]"
+      className="w-full bg-background py-14 text-[#302a25] sm:py-20"
     >
-      {/* <div className="flex w-full items-center justify-between px-6 pb-8 md:px-19">
-        <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">
-          {heading}
-        </h2>
-
-        <Button
-          label={viewMoreLabel}
-          variant="outline"
-          size="md"
-          href={viewMoreHref}
-          onClick={onViewMoreClick}
-        />
-      </div> */}
-
-      <div className="mb-10 flex flex-col justify-between gap-4 px-6 pb-4 md:px-19 sm:mb-12 sm:flex-row sm:items-end">
+      <div className="mb-8 flex flex-col justify-between gap-4 px-6 pb-2 sm:mb-12 sm:flex-row sm:items-end sm:px-10 sm:pb-4 lg:px-19">
         <div>
-          <p className="mb-3 text-[10px] uppercase tracking-[0.2em] text-forground">The shelf, thoughtfully edited</p>
-          <h2 className="font-serif text-4xl tracking-[-0.03em] text-secondary sm:text-5xl">Everyday favorites.</h2>
+          <p className="mb-3 text-[10px] tracking-[0.2em] text-foreground uppercase">
+            The shelf, thoughtfully edited
+          </p>
+          <h2 className="font-serif text-3xl tracking-[-0.03em] text-secondary sm:text-4xl lg:text-5xl">
+            {heading}
+          </h2>
         </div>
-        {/* <Link
-          href="#featured"
-          className="w-fit border-b border-[#8C7764] pb-1 text-md uppercase tracking-[0.15em] text-[#51483f]"
-        >
-          Shop now
-        </Link> */}
-        {/* <a
-          href="#featured"
-          className="w-fit border-b border-[#8C7764] pb-1 text-md uppercase tracking-[0.15em] text-[#51483f]"
-        >
-          Shop now
-        </a> */}
+
         <Link
-          href="/shop"
+          href={viewMoreHref}
           onMouseEnter={handleCtaEnter}
           onMouseLeave={handleCtaLeave}
-          className="inline-flex w-fit flex-col items-center pb-1 text-base tracking-[0.15em] text-[#51483f] uppercase"
+          className="inline-flex w-fit flex-col items-center pb-1 text-sm tracking-[0.15em] text-[#51483f] uppercase sm:text-base"
         >
           <span ref={ctaTextRef} className="inline-block pb-1">
-            SHOP NOW
+            {viewMoreLabel}
           </span>
           <span
             ref={ctaLineRef}
@@ -250,9 +332,9 @@ export default function BestsellerSection({
           aria-label="Previous products"
           onClick={handlePrev}
           disabled={isAtStart}
-          className="absolute top-[46%] left-[1.5%] z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:border-[#302a25]/10 disabled:bg-white/55 disabled:text-[#302a25]/35 disabled:shadow-none"
+          className="absolute top-[46%] left-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:border-[#302a25]/10 disabled:bg-white/55 disabled:text-[#302a25]/35 disabled:shadow-none sm:left-[1.5%] sm:h-10 sm:w-10"
         >
-          <ChevronLeft className="h-5 w-5" strokeWidth={1.75} />
+          <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
         </button>
 
         <button
@@ -260,15 +342,15 @@ export default function BestsellerSection({
           aria-label="Next products"
           onClick={handleNext}
           disabled={isAtEnd}
-          className="absolute top-[46%] right-[1.5%] z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:border-[#302a25]/10 disabled:bg-white/55 disabled:text-[#302a25]/35 disabled:shadow-none"
+          className="absolute top-[46%] right-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#302a25]/15 bg-white/90 text-[#302a25] shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:border-[#302a25]/10 disabled:bg-white/55 disabled:text-[#302a25]/35 disabled:shadow-none sm:right-[1.5%] sm:h-10 sm:w-10"
         >
-          <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
+          <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.75} />
         </button>
 
-        <div className="relative w-full overflow-hidden">
+        <div ref={viewportRef} className="relative w-full overflow-hidden">
           <div
             ref={trackRef}
-            className="relative left-[0%] flex w-full divide-x divide-[#302a25]/10"
+            className="flex w-full touch-pan-y select-none divide-x divide-[#302a25]/10 lg:select-auto"
           >
             {products.map((product) => (
               <div
@@ -290,8 +372,8 @@ export default function BestsellerSection({
         </div>
       </div>
 
-      <div className="mt-8 flex w-full justify-center px-6">
-        <div className="h-[2px] w-36 overflow-hidden bg-color3">
+      <div className="mt-6 flex w-full justify-center px-6 sm:mt-8">
+        <div className="h-[2px] w-28 overflow-hidden bg-color3 sm:w-36">
           <div ref={progressRef} className="h-full w-0 bg-secondary" />
         </div>
       </div>
