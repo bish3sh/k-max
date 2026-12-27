@@ -7,7 +7,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { useGSAP } from "@gsap/react";
-import Button from "../shared/Button";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP);
 
@@ -29,24 +28,22 @@ interface FooterProps {
 }
 
 const DEFAULT_NAV_ITEMS: FooterNavItem[] = [
-  { label: "Home", href: "#top" },
-  { label: "Our Story", href: "/about" },
-  { label: "Product", href: "/products" },
-  { label: "Blog", href: "/blog" },
-  { label: "Review", href: "/reviews" },
-  { label: "Contact", href: "/contact" },
+  { label: "Shop", href: "#shop" },
+  { label: "Face", href: "#face" },
+  { label: "Body", href: "#body" },
+  { label: "Hair", href: "#hair" },
 ];
 
 export default function Footer({
   logoSrc = "/logo-6.png",
   logoAlt = "KMAX Skincare",
-  tagline = "Organic ingredients that nourish the skin and promote its natural radiance.",
+  tagline = "Ingredients that nourish the skin and promote its natural radiance.",
   navItems = DEFAULT_NAV_ITEMS,
   copyrightText = "© Copyright 2026 | All Rights Reserved",
   designedByLabel = "Designed & developed by",
   designedByName = "WebX Nepal",
   designedByHref = "#",
-  designedByLogoSrc ="web-logo.webp",
+  designedByLogoSrc = "web-logo.webp",
 }: FooterProps) {
   const footerRef = useRef<HTMLElement | null>(null);
   const [email, setEmail] = useState("");
@@ -65,8 +62,97 @@ export default function Footer({
           once: true,
         },
       });
+
+      gsap.from(".footer-nav-link", {
+        y: 12,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".footer-nav-list",
+          start: "top 92%",
+          once: true,
+        },
+      });
     },
     { scope: footerRef }
+  );
+
+  const handleNavEnter = contextSafe((anchor: HTMLAnchorElement) => {
+    const label = anchor.querySelector<HTMLElement>(".footer-link-text");
+    const line = anchor.querySelector<HTMLElement>(".footer-link-line");
+
+    if (label) {
+      gsap.to(label, {
+        x: 3,
+        opacity: 0.75,
+        duration: 0.3,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+
+    if (line) {
+      gsap.to(line, {
+        scaleX: 1,
+        duration: 0.35,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  const handleNavLeave = contextSafe((anchor: HTMLAnchorElement) => {
+    const label = anchor.querySelector<HTMLElement>(".footer-link-text");
+    const line = anchor.querySelector<HTMLElement>(".footer-link-line");
+
+    if (label) {
+      gsap.to(label, {
+        x: 0,
+        opacity: 1,
+        duration: 0.3,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    }
+
+    if (line) {
+      gsap.to(line, {
+        scaleX: 0,
+        duration: 0.3,
+        ease: "power2.inOut",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  const handleNavClick = contextSafe(
+    (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!href.startsWith("#")) return;
+
+      if (href === "#top") {
+        e.preventDefault();
+        gsap.to(window, {
+          scrollTo: { y: 0, autoKill: true },
+          duration: 1.1,
+          ease: "power3.inOut",
+          overwrite: "auto",
+        });
+        return;
+      }
+
+      const target = document.querySelector<HTMLElement>(href);
+      if (!target) return;
+
+      e.preventDefault();
+      gsap.to(window, {
+        scrollTo: { y: target, offsetY: 96, autoKill: true },
+        duration: 1.1,
+        ease: "power3.inOut",
+        overwrite: "auto",
+      });
+    }
   );
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -97,7 +183,7 @@ export default function Footer({
             Stay up to date
           </h3>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-secondary/80">
-            Be the first to know about our latest botanical releases, skincare
+            Be the first to know about our latest releases, skincare
             rituals, and exclusive offers.
           </p>
 
@@ -112,7 +198,7 @@ export default function Footer({
               className="w-full border-b border-secondary/45 bg-transparent pb-2.5 text-xs tracking-[0.18em] text-secondary placeholder:text-secondary/55 focus:border-secondary focus:outline-none"
             />
 
-            <div className="mt-6">
+            {/* <div className="mt-6">
               <Button
                 type="submit"
                 label="Subscribe"
@@ -120,7 +206,7 @@ export default function Footer({
                 size="sm"
                 className="normal-case tracking-[0.08em]"
               />
-            </div>
+            </div> */}
           </form>
 
           {submitted && (
@@ -134,10 +220,7 @@ export default function Footer({
         <div className="footer-item flex flex-col items-center text-center lg:col-span-4">
           <Link
             href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              handleBackToTop();
-            }}
+            onClick={(e) => handleNavClick(e, "#top")}
             aria-label={logoAlt}
             className="inline-flex items-center justify-center"
           >
@@ -158,7 +241,7 @@ export default function Footer({
               target="_blank"
               rel="noreferrer"
               aria-label="Facebook"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors duration-300 hover:bg-secondary hover:text-background"
             >
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
                 <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.3v2.4H7.5v3.2h2.7V21h3.3z" />
@@ -166,14 +249,14 @@ export default function Footer({
             </a>
 
             <a
-              href="https://linkedin.com"
+              href="https://tiktok.com"
               target="_blank"
               rel="noreferrer"
-              aria-label="LinkedIn"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+              aria-label="TikTok"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors duration-300 hover:bg-secondary hover:text-background"
             >
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
-                <path d="M6.94 5a2 2 0 1 1-4-.002 2 2 0 0 1 4 .002zM7 8.48H3V21h4V8.48zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-4 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.72-2.91l.04-1.68z" />
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
               </svg>
             </a>
 
@@ -182,7 +265,7 @@ export default function Footer({
               target="_blank"
               rel="noreferrer"
               aria-label="Instagram"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors hover:bg-secondary hover:text-background"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-secondary/40 text-secondary transition-colors duration-300 hover:bg-secondary hover:text-background"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -209,14 +292,24 @@ export default function Footer({
               Navigate
             </h3>
 
-            <ul className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 text-xs tracking-[0.2em] text-secondary uppercase sm:grid-cols-3 lg:text-right">
+            <ul className="footer-nav-list mt-7 grid grid-cols-2 gap-x-8 gap-y-5 text-xs tracking-[0.2em] text-secondary uppercase sm:grid-cols-4 lg:text-right">
               {navItems.map((item) => (
-                <li key={item.label}>
+                <li key={item.label} className="footer-nav-link">
                   <Link
                     href={item.href}
-                    className="transition-opacity hover:opacity-65"
+                    onMouseEnter={(e) => handleNavEnter(e.currentTarget)}
+                    onMouseLeave={(e) => handleNavLeave(e.currentTarget)}
+                    onClick={(e) => handleNavClick(e, item.href)}
+                    className="inline-flex flex-col items-start lg:items-end"
                   >
-                    {item.label}
+                    <span className="footer-link-text inline-block pb-1">
+                      {item.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{ transform: "scaleX(0)" }}
+                      className="footer-link-line block h-px w-full origin-left bg-[#8C7764] lg:origin-right"
+                    />
                   </Link>
                 </li>
               ))}
@@ -230,7 +323,7 @@ export default function Footer({
             className="group mt-10 inline-flex cursor-pointer items-center gap-3 self-start text-xs tracking-[0.2em] text-secondary uppercase lg:self-end"
           >
             <span>Top</span>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-secondary/60 transition-colors group-hover:bg-secondary group-hover:text-background">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-secondary/60 transition-colors duration-300 group-hover:bg-secondary group-hover:text-background">
               <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
           </button>

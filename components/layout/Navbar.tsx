@@ -238,7 +238,7 @@ export default function Navbar({
       >
         <a
           href="#top"
-          aria-label="Serein Skin home"
+          aria-label="KMAX home"
           className="font-serif text-[25px] tracking-[0.12em]"
           onClick={(e) => handleNavClick(e, "#top")}
         >

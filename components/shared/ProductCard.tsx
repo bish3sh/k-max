@@ -101,7 +101,7 @@ export default function ProductCard({
           <h3 className="font-serif text-xl text-secondary">{name}</h3>
           {kind && <p className="mt-1 text-xs text-foreground">{kind}</p>}
         </div>
-        <span className="shrink-0 text-sm font-semibold text-secondary">{price}</span>
+        <span className="shrink-0 text-lg font-semibold text-secondary">{price}</span>
       </div>
     </article>
   );
